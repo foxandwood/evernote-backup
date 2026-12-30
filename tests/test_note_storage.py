@@ -1,4 +1,6 @@
 import logging
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -26,6 +28,16 @@ def test_database_file_opened(tmp_path):
     test_db = SqliteStorage(test_db_path)
 
     assert test_db.db
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permissions")
+def test_database_file_created_owner_only(tmp_path):
+    test_db_path = tmp_path / "test.db"
+
+    initialize_db(test_db_path)
+
+    mode = stat.S_IMODE(test_db_path.stat().st_mode)
+    assert mode == 0o600
 
 
 def test_init_existing_file(tmp_path):

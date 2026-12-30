@@ -194,6 +194,7 @@ def test_evernote_token_parser_bad_format():
         EvernoteToken.from_string(test_token_str)
 
     assert "Invalid token format" in str(e.value)
+    assert test_token_str not in str(e.value)
 
 
 def test_evernote_token_parser_extra_fields():

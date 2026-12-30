@@ -10,6 +10,7 @@ from evernote_backup.cli_app_util import get_progress_output
 from evernote_backup.errors import DatabaseEmptyError
 from evernote_backup.evernote_client_util import require
 from evernote_backup.evernote_types import Task
+from evernote_backup.file_permissions import restrict_file
 from evernote_backup.log_util import log_format_note, log_format_notebook
 from evernote_backup.note_exporter_util import SafePath
 from evernote_backup.note_formatter import NoteFormatter
@@ -220,3 +221,5 @@ class NoteExporter:
                 del note
 
             f.write(ENEX_TAIL)
+
+        restrict_file(file_path)

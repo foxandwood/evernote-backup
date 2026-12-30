@@ -1,5 +1,6 @@
 import functools
 import http.client as http_client
+import ssl
 import time
 from collections.abc import Callable
 from http.client import HTTPException
@@ -39,15 +40,16 @@ class THttpClientHotfix(THttpClient):
     def open(self) -> None:  # pragma: no cover
         # Name-mangled attrs from thrift THttpClient; not visible to type checkers.
         timeout = getattr(self, "_THttpClient__timeout")  # noqa: B009
+        host = require(self.host)
         if self.scheme == "http":
             http = http_client.HTTPConnection(
-                self.host,
+                host,
                 self.port,
                 timeout=timeout,
             )
         elif self.scheme == "https":
             http = http_client.HTTPSConnection(
-                self.host,
+                host,
                 self.port,
                 timeout=timeout,
                 context=self.context,
@@ -90,7 +92,12 @@ class BinaryHttpThriftClient:
 
     def _create_protocol(self) -> TBinaryProtocolHotfix:
         try:
-            thrift_http_client = THttpClientHotfix(self.url, cafile=self.cafile)
+            # thrift 0.24+ calls load_cert_chain() whenever cafile is set, even
+            # without a client certificate. Pass an SSL context instead.
+            ssl_context = (
+                ssl.create_default_context(cafile=self.cafile) if self.cafile else None
+            )
+            thrift_http_client = THttpClientHotfix(self.url, ssl_context=ssl_context)
             thrift_http_client.setCustomHeaders(self._default_headers)
             return TBinaryProtocolHotfix(thrift_http_client)
         except Exception as e:

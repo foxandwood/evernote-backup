@@ -16,6 +16,7 @@ from evernote_backup.config import (
 )
 from evernote_backup.errors import DatabaseResyncRequiredError
 from evernote_backup.evernote_types import Reminder, Task
+from evernote_backup.file_permissions import restrict_sqlite_files
 from evernote_backup.log_util import log_format_note, log_format_notebook
 
 logger = logging.getLogger(__name__)
@@ -97,6 +98,7 @@ def initialize_db(database_path: Path) -> None:
         con.executescript(DB_SCHEMA)
 
     db.close()
+    restrict_sqlite_files(database_path)
 
 
 class SqliteStorage:
@@ -109,6 +111,7 @@ class SqliteStorage:
 
             self.db = sqlite3.connect(database)
             self.db.row_factory = sqlite3.Row
+            restrict_sqlite_files(database)
 
     @property
     def config(self) -> "ConfigStorage":

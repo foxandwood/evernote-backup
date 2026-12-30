@@ -254,14 +254,11 @@ def normalize_oauth_callback_url(
         raise OAuthCallbackURLError("Empty callback URL")
 
     allowed = {scheme.lower() for scheme in allowed_schemes}
-    preview = f"{raw[:120]}{'...' if len(raw) > 120 else ''}"
     schemes_txt = " or ".join(f"{scheme}://" for scheme in sorted(allowed))
     allows_http = "http" in allowed or "https" in allowed
 
     def bad_scheme_error() -> OAuthCallbackURLError:
-        return OAuthCallbackURLError(
-            f"Expected an {schemes_txt} redirect URL (got: {preview})"
-        )
+        return OAuthCallbackURLError(f"Expected an {schemes_txt} redirect URL")
 
     try:
         parsed = urlparse(url)

@@ -44,7 +44,7 @@ class EvernoteToken:
         try:
             return _parse_evernote_token(token_string)
         except Exception as e:
-            raise ValueError(f"Invalid token format ({e}): {token_string}")
+            raise ValueError(f"Invalid token format ({e})")
 
 
 def _format_datetime_with_difference(dt: datetime) -> str:

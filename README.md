@@ -55,13 +55,15 @@ winget install -e --id vzhd1701.EvernoteBackup
 [![Docker Image Size (arm64)](<https://img.shields.io/docker/image-size/vzhd1701/evernote-backup?arch=arm64&label=image%20size%20(arm64)>)](https://hub.docker.com/r/vzhd1701/evernote-backup)
 
 ```console
-docker run --rm -t -v "$PWD":/tmp vzhd1701/evernote-backup:latest
+mkdir -p "$HOME/evernote-backup"
+docker run --rm -t --user "$(id -u):$(id -g)" -v "$HOME/evernote-backup":/tmp vzhd1701/evernote-backup:latest
 ```
 
 To log in to Evernote using OAuth with Docker, you'll have to forward port 10500 for a callback:
 
 ```console
-docker run --rm -t -v "$PWD":/tmp -p 10500:10500 vzhd1701/evernote-backup:latest init-db
+mkdir -p "$HOME/evernote-backup"
+docker run --rm -t --user "$(id -u):$(id -g)" -v "$HOME/evernote-backup":/tmp -p 127.0.0.1:10500:10500 vzhd1701/evernote-backup:latest init-db
 ```
 
 ### From source (with [uv](https://docs.astral.sh/uv/))

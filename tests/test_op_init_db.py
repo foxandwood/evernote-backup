@@ -1,3 +1,5 @@
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -48,6 +50,9 @@ def test_init_db_new_file(tmp_path, cli_invoker, mock_evernote_client, fake_toke
     assert storage.config.get_config_value("auth_token") == fake_token
     assert storage.config.get_config_value("user") == "user1"
     assert storage.config.get_config_value("backend") == "evernote"
+
+    if os.name == "posix":
+        assert stat.S_IMODE(test_db_path.stat().st_mode) == 0o600
     assert storage.config.get_config_value("last_connection_shared_notes") == "0"
 
 
