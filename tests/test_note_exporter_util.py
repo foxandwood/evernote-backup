@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from evernote_backup.note_exporter_util import MAX_FILE_NAME_LEN, SafePath
@@ -81,6 +83,47 @@ def test_safe_path_file_existing_overwrite(tmp_path):
     result_file_path = safe_path.get_file("test1", "test2", "test3.txt")
 
     assert result_file_path == existing_file
+
+
+@pytest.mark.parametrize("unsafe_name", [".", "..", "", "  ", " . ", " .. "])
+def test_safe_path_rejects_escaping_dir_names(tmp_path, unsafe_name):
+    test_dir = tmp_path / "export"
+    sibling = tmp_path / "outside"
+    sibling.mkdir()
+
+    safe_path = SafePath(test_dir)
+    result_dir = safe_path.get(unsafe_name)
+    result_file = safe_path.get_file(unsafe_name, "note.enex")
+
+    assert result_dir.resolve().is_relative_to(test_dir.resolve())
+    assert result_file.resolve().is_relative_to(test_dir.resolve())
+    assert result_dir.parent == test_dir
+    assert not (tmp_path / "note.enex").exists()
+    assert list(sibling.iterdir()) == []
+
+
+def test_safe_path_dotdot_stack_and_notebook_stay_inside(tmp_path):
+    test_dir = tmp_path / "export"
+
+    safe_path = SafePath(test_dir)
+    result_file = safe_path.get_file("..", "..", "note.enex")
+
+    assert result_file.resolve().is_relative_to(test_dir.resolve())
+    assert result_file.parent.parent.parent == test_dir
+
+
+@pytest.mark.skipif(os.name != "posix", reason="symlink escape uses POSIX symlinks")
+def test_safe_path_symlink_escape_raises(tmp_path):
+    test_dir = tmp_path / "export"
+    outside = tmp_path / "outside"
+    test_dir.mkdir()
+    outside.mkdir()
+    (test_dir / "stack").symlink_to(outside)
+
+    safe_path = SafePath(test_dir, overwrite=True)
+
+    with pytest.raises(ValueError, match="outside the output directory"):
+        safe_path.get("stack")
 
 
 def test_safe_path_bad_names(tmp_path):

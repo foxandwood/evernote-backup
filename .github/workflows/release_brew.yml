@@ -3,6 +3,9 @@ name: release_brew
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   PACKAGE_NAME: evernote-backup
 
@@ -11,16 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions-ecosystem/action-get-latest-tag@v1
+      - uses: actions-ecosystem/action-get-latest-tag@b7c32daec3395a9616f88548363a42652b22d435 # v1.6.0
         id: get-latest-tag
         with:
           # Skip the moving "continuous" pre-release tag
           semver_only: true
 
       - name: Update Homebrew formula
-        uses: dawidd6/action-homebrew-bump-formula@v8
+        uses: dawidd6/action-homebrew-bump-formula@a0e064e08103c01870c6d1b05168d1b726aab119 # v8
         with:
           token: ${{ secrets.BREW_BUMP_TOKEN }}
           formula: ${{ env.PACKAGE_NAME }}

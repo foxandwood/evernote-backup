@@ -329,16 +329,17 @@ def test_normalize_oauth_callback_url_invalid(raw, allowed, match):
         normalize_oauth_callback_url(raw, allowed)
 
 
-def test_normalize_oauth_callback_url_long_preview_truncated():
-    long_tail = "x" * 200
-    raw = f"ftp://example.com/oauth_callback?code=abc&junk={long_tail}"
+def test_normalize_oauth_callback_url_does_not_echo_pasted_input():
+    secret = "pasted-token-value-should-not-leak"
+    raw = f"ftp://example.com/oauth_callback?code=abc&token={secret}"
 
-    with pytest.raises(OAuthCallbackURLError, match=r"got: .+\.\.\.") as exc_info:
+    with pytest.raises(OAuthCallbackURLError, match="Expected an http") as exc_info:
         normalize_oauth_callback_url(raw, MCP_SCHEMES)
 
     message = str(exc_info.value)
-    assert "..." in message
-    assert long_tail not in message
+    assert secret not in message
+    assert raw not in message
+    assert "got:" not in message
 
 
 def test_normalize_oauth_callback_url_malformed_urlparse(mocker):

@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - Report the OAuth2 refresh token expiration as the login expiration instead of the short-lived monolith token, which is refreshed automatically
+- Create the database, ENEX exports, log files, and export directories as owner-only on POSIX
+- Run the Docker image as a non-root user
+
+### Fixed
+
+- Keep stack and notebook export directories named `.`, `..`, or empty inside the chosen output directory
+- Stop including raw tokens and pasted login input in error messages
+- Update certifi, thrift, PyJWT, oauthlib, and urllib3 to current releases
 
 ## [1.15.0] - 2026-11-16
 

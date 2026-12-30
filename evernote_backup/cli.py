@@ -22,6 +22,7 @@ from evernote_backup.cli_app_click_util import (
 )
 from evernote_backup.errors import ProgramTerminatedError
 from evernote_backup.evernote_client_util import require, thrift_attrs
+from evernote_backup.file_permissions import restrict_umask
 from evernote_backup.log_util import get_time_from_now_txt, get_time_txt, init_logging
 from evernote_backup.version import __version__
 
@@ -222,6 +223,8 @@ def cli(quiet: bool, verbose: bool, log: Path) -> None:
     evernote-backup sync
     evernote-backup export output_dir/
     """
+
+    restrict_umask()
 
     if quiet:
         log_level = "CRITICAL"

@@ -1,3 +1,6 @@
+import os
+import stat
+
 import pytest
 from evernote.edam.type.ttypes import Note, Notebook
 
@@ -81,6 +84,12 @@ def test_export(cli_invoker, fake_storage, tmp_path):
     assert result.exit_code == 0
     assert book1_path.is_file()
     assert book2_path.is_file()
+
+    if os.name == "posix":
+        assert stat.S_IMODE(book1_path.stat().st_mode) == 0o600
+        assert stat.S_IMODE(book2_path.stat().st_mode) == 0o600
+        assert stat.S_IMODE((test_out_path / "stack1").stat().st_mode) == 0o700
+        assert stat.S_IMODE(test_out_path.stat().st_mode) == 0o700
 
 
 @pytest.mark.usefixtures("fake_init_db")
@@ -936,3 +945,81 @@ def test_export_note_with_tasks(cli_invoker, fake_storage, tmp_path):
 
     assert result.exit_code == 0
     assert expected_tasks_xml in book1_xml
+
+
+@pytest.mark.usefixtures("fake_init_db")
+@pytest.mark.parametrize(
+    "stack,notebook_name",
+    [
+        ("..", "name1"),
+        (".", "name1"),
+        ("", "name1"),
+        (None, ".."),
+        (None, "."),
+        ("..", ".."),
+    ],
+)
+def test_export_unsafe_stack_and_notebook_names_stay_inside(
+    cli_invoker, fake_storage, tmp_path, stack, notebook_name
+):
+    test_out_path = tmp_path / "test_out"
+    outside_marker = tmp_path / "escaped.enex"
+
+    fake_storage.notebooks.add_notebooks(
+        [Notebook(guid="nbid1", name=notebook_name, stack=stack)]
+    )
+    fake_storage.notes.add_note(
+        Note(
+            guid="id1",
+            title="title1",
+            content="test",
+            notebookGuid="nbid1",
+            active=True,
+        )
+    )
+
+    result = cli_invoker("export", "--database", "fake_db", str(test_out_path))
+
+    exported = list(test_out_path.rglob("*.enex"))
+
+    assert result.exit_code == 0
+    assert exported
+    assert all(
+        path.resolve().is_relative_to(test_out_path.resolve()) for path in exported
+    )
+    assert not outside_marker.exists()
+    assert not (tmp_path / f"{notebook_name}.enex").exists()
+
+
+@pytest.mark.usefixtures("fake_init_db")
+@pytest.mark.parametrize("notebook_name", [".", "..", ""])
+def test_export_single_notes_unsafe_notebook_dir_stays_inside(
+    cli_invoker, fake_storage, tmp_path, notebook_name
+):
+    test_out_path = tmp_path / "test_out"
+
+    fake_storage.notebooks.add_notebooks(
+        [Notebook(guid="nbid1", name=notebook_name, stack="..")]
+    )
+    fake_storage.notes.add_note(
+        Note(
+            guid="id1",
+            title="title1",
+            content="test",
+            notebookGuid="nbid1",
+            active=True,
+        )
+    )
+
+    result = cli_invoker(
+        "export", "--database", "fake_db", "--single-notes", str(test_out_path)
+    )
+
+    exported = list(test_out_path.rglob("*.enex"))
+
+    assert result.exit_code == 0
+    assert exported
+    assert all(
+        path.resolve().is_relative_to(test_out_path.resolve()) for path in exported
+    )
+    assert not (tmp_path / "title1.enex").exists()

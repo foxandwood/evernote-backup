@@ -32,6 +32,8 @@ COPY --from=build-venv /venv /venv
 
 WORKDIR /tmp
 
+USER nonroot
+
 ENTRYPOINT ["/venv/bin/evernote-backup"]
 
 EXPOSE 10500

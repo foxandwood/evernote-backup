@@ -1,6 +1,15 @@
 from pathlib import Path
 
+from evernote_backup.file_permissions import restrict_dir
+
 MAX_FILE_NAME_LEN = 255
+
+# Directory names that would otherwise resolve to the current or parent folder.
+_UNSAFE_DIR_NAMES = {
+    "": "_empty",
+    ".": "_dot",
+    "..": "_dotdot",
+}
 
 
 class SafePath:
@@ -38,17 +47,24 @@ class SafePath:
 
         this_path = paths[-1]
 
-        safe_path = _get_safe_path(base_dir, this_path, overwrite)
+        safe_path = _get_safe_path(base_dir, this_path, overwrite, is_dir=is_dir)
+        _ensure_inside(self.main_base_dir, safe_path)
 
         if is_dir:
             safe_path.mkdir(exist_ok=True)
+            restrict_dir(safe_path)
+            _ensure_inside(self.main_base_dir, safe_path)
             self.safe_paths[paths] = safe_path
 
         return safe_path
 
 
-def _get_safe_path(target_dir: Path, new_name: str, overwrite: bool = False) -> Path:
+def _get_safe_path(
+    target_dir: Path, new_name: str, overwrite: bool = False, is_dir: bool = False
+) -> Path:
     file_name = _replace_bad_characters(new_name)
+    if is_dir:
+        file_name = _sanitize_dir_name(file_name)
     file_name = _trim_name(Path(file_name).stem, Path(file_name).suffix)
 
     if not overwrite:
@@ -57,9 +73,24 @@ def _get_safe_path(target_dir: Path, new_name: str, overwrite: bool = False) -> 
     return target_dir / file_name
 
 
+def _sanitize_dir_name(name: str) -> str:
+    stripped = name.strip()
+    return _UNSAFE_DIR_NAMES.get(stripped, name)
+
+
+def _ensure_inside(base_dir: Path, candidate: Path) -> None:
+    base = base_dir.resolve()
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(base):
+        raise ValueError(
+            f"Export path '{candidate}' resolves outside the output directory"
+        )
+
+
 def _ensure_path(output_path: Path) -> None:
     if not output_path.is_dir():
         output_path.mkdir(parents=True)
+        restrict_dir(output_path)
 
 
 def _replace_bad_characters(string: str) -> str:

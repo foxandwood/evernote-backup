@@ -9,6 +9,7 @@ from typing import Any
 from evernote.edam.type.ttypes import Note, Notebook
 
 from evernote_backup.cli_app_util import is_output_to_terminal
+from evernote_backup.file_permissions import restrict_file
 
 IS_TESTING = "pytest" in sys.modules
 
@@ -56,11 +57,14 @@ def init_logging(log_level: str, log_file: Path | None = None) -> None:
     }
 
     if log_file:
+        log_path = Path(log_file)
+        log_path.touch(exist_ok=True)
+        restrict_file(log_path)
         handlers["file"] = {
             "class": "logging.FileHandler",
             "level": log_level,
             "formatter": "file",
-            "filename": str(log_file),
+            "filename": str(log_path),
             "encoding": "utf-8",
             "delay": True,
         }

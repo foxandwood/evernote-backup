@@ -1,5 +1,7 @@
 import io
 import logging
+import os
+import stat
 from ssl import SSLError
 
 import pytest
@@ -63,6 +65,17 @@ def test_cli_log_file(cli_invoker, tmp_path):
     assert result.exit_code == 1
     assert log_file.exists()
     assert "Logging in to Evernote" in log_content
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permissions")
+def test_cli_log_file_owner_only(cli_invoker, tmp_path):
+    log_file = tmp_path / "test.log"
+
+    result = cli_invoker("--log", log_file, "init-db")
+
+    assert result.exit_code == 1
+    assert log_file.exists()
+    assert stat.S_IMODE(log_file.stat().st_mode) == 0o600
 
 
 @pytest.mark.parametrize(
